@@ -1,3 +1,11 @@
 .DS_Store
 .build/
 *.app/
+
+/signing/*
+!/signing/fingerprint
+!/signing/Dusk.cer
+*.p12
+*.pfx
+*.keychain-db
+*.pem
