@@ -9,3 +9,4 @@
 *.pfx
 *.keychain-db
 *.pem
+/dist/

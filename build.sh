@@ -9,6 +9,11 @@ plutil -lint Info.plist
 mkdir -p "$app/Contents/MacOS"
 swiftc -swift-version 6 -target arm64-apple-macosx14.0 main.swift -o "$app/Contents/MacOS/Dusk"
 cp Info.plist "$app/Contents/"
+if [ "${1:-}" = "--compile-only" ]; then
+    mkdir -p dist
+    ditto "$app" dist/Dusk.app
+    exit 0
+fi
 ./scripts/sign-app.sh "$app"
 codesign --verify --strict --verbose=2 "$app"
 

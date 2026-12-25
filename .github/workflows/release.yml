@@ -1,0 +1,81 @@
+name: Signed macOS release
+on:
+  push:
+    branches: [main]
+    paths: [Info.plist]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency: dusk-release
+
+jobs:
+  package:
+    if: github.repository == 'korilin/dusk' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: version
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          latest=$(git tag --list 'v[0-9]*' --sort=-version:refname | head -1)
+          if [[ -n "$latest" ]]; then
+            python3 - "$version" "${latest#v}" <<'PY' || exit 0
+          import sys
+          def parse(v):
+              return tuple(map(int, v.split(".")))
+          sys.exit(0 if parse(sys.argv[1]) > parse(sys.argv[2]) else 1)
+          PY
+          fi
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+      - if: steps.version.outputs.number != ''
+        run: ./build.sh --compile-only
+      - name: Sign and verify Dusk
+        if: steps.version.outputs.number != ''
+        env:
+          DUSK_CERTIFICATE_BASE64: ${{ secrets.DUSK_CERTIFICATE_BASE64 }}
+          DUSK_P12_PASSWORD: ${{ secrets.DUSK_P12_PASSWORD }}
+        run: ./scripts/sign-app.sh dist/Dusk.app
+      - name: Package signed app
+        if: steps.version.outputs.number != ''
+        working-directory: dist
+        env:
+          VERSION: ${{ steps.version.outputs.number }}
+        run: |
+          archive="Dusk-$VERSION-macOS-arm64.zip"
+          ditto -c -k --keepParent Dusk.app "$archive"
+          shasum -a 256 "$archive" > "$archive.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.version.outputs.number != ''
+        with:
+          name: Dusk
+          path: dist/*.zip*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: package
+    if: needs.package.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: Dusk
+      - name: Publish verified archive
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c *.sha256
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Dusk $VERSION" --generate-notes \
+            --notes "Apple Silicon · macOS 14+ · Self-signed, not notarized by Apple." *.zip *.sha256

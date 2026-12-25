@@ -2,9 +2,13 @@
 
 macOS 菜单栏息屏按钮。左键点击显示器图标执行 `/usr/bin/pmset displaysleepnow`，右键或按住 Control 点击可打开菜单并退出。应用不在 Dock 中显示。
 
+## 安装
+
+从 [GitHub Releases](https://github.com/korilin/dusk/releases/latest) 下载 macOS arm64 ZIP，解压后把 Dusk.app 拖到「应用程序」。支持 Apple Silicon 和 macOS 14 及以上版本。应用使用自签名证书，未经 Apple 公证，首次打开时 macOS 可能阻止运行。
+
 ## 构建和运行
 
-适用于 Apple Silicon、macOS 14 及以上版本，需要 Swift 6。运行 `./build.sh` 编译、签名、验证并安装到 `~/Applications/Dusk.app`。脚本会重启已运行的实例。
+适用于 Apple Silicon、macOS 14 及以上版本，需要 Swift 6。持有原签名身份时运行 `./build.sh` 编译、签名、验证并安装到 `~/Applications/Dusk.app`。脚本会重启已运行的实例。
 
 ## 固定签名
 
@@ -15,3 +19,10 @@ Dusk 使用独立的自签名证书 Dusk Local Signing，未经 Apple 公证。�
 - 换机器时将原私钥包恢复到上述路径，并将对应口令恢复到登录钥匙串。仅克隆仓库无法恢复私钥。
 - `./scripts/setup-signing.sh` 仅用于首次创建新身份，检测到已有证书、指纹或口令时会拒绝覆盖。重新生成会改变签名身份。
 - 在 CI 中通过保密变量 `DUSK_CERTIFICATE_BASE64` 和 `DUSK_P12_PASSWORD` 提供私钥包的 Base64 内容和口令，使用仓库内的公开指纹校验。
+
+
+## 自动发布
+
+在 `Info.plist` 中递增 `CFBundleShortVersionString`（如 `1.0.1`）和 `CFBundleVersion`。推送到 main 后，GitHub Actions 对高于现有版本标签的版本进行编译、签名和校验，发布 ZIP 和 SHA-256 校验文件。也可在 main 上手动触发以重试未完成的发布。
+
+从公开仓库构建时可运行 `./build.sh --compile-only`，产物位于 `dist/Dusk.app`，不使用发布证书。
