@@ -24,7 +24,7 @@ final class DisplaySleepDelegate: NSObject, NSApplicationDelegate {
             let menu = NSMenu()
             menu.addItem(withTitle: "立即息屏", action: #selector(sleepDisplay), keyEquivalent: "").target = self
             menu.addItem(.separator())
-            menu.addItem(withTitle: "退出息屏按钮", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+            menu.addItem(withTitle: "退出 Dusk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
             item.menu = menu
             defer { item.menu = nil }
             sender.performClick(nil)
