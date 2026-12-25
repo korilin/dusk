@@ -10,9 +10,9 @@ permissions:
 concurrency: dusk-release
 
 jobs:
-  package:
+  version:
     if: github.repository == 'korilin/dusk' && github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.number }}
@@ -22,38 +22,48 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - id: version
+        shell: python
         run: |
-          version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          latest=$(git tag --list 'v[0-9]*' --sort=-version:refname | head -1)
-          if [[ -n "$latest" ]]; then
-            python3 - "$version" "${latest#v}" <<'PY' || exit 0
-          import sys
+          import os, plistlib, re, subprocess
+          with open("Info.plist", "rb") as f:
+              version = plistlib.load(f)["CFBundleShortVersionString"]
+          pattern = r"[0-9]+[.][0-9]+[.][0-9]+"
+          if not re.fullmatch(pattern, version):
+              raise SystemExit("Expected major.minor.patch")
           def parse(v):
               return tuple(map(int, v.split(".")))
-          sys.exit(0 if parse(sys.argv[1]) > parse(sys.argv[2]) else 1)
-          PY
-          fi
-          echo "number=$version" >> "$GITHUB_OUTPUT"
-      - if: steps.version.outputs.number != ''
-        run: ./build.sh --compile-only
+          tags = subprocess.check_output(["git", "tag", "-l", "v*"], text=True)
+          released = [parse(t[1:]) for t in tags.splitlines() if re.fullmatch("v" + pattern, t)]
+          if not released or parse(version) > max(released):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print(f"number={version}", file=out)
+          else:
+              print(f"Skipping already tagged or older version {version}")
+
+  package:
+    needs: version
+    if: needs.version.outputs.number != ''
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: ./build.sh --compile-only
       - name: Sign and verify Dusk
-        if: steps.version.outputs.number != ''
         env:
           DUSK_CERTIFICATE_BASE64: ${{ secrets.DUSK_CERTIFICATE_BASE64 }}
           DUSK_P12_PASSWORD: ${{ secrets.DUSK_P12_PASSWORD }}
         run: ./scripts/sign-app.sh dist/Dusk.app
       - name: Package signed app
-        if: steps.version.outputs.number != ''
         working-directory: dist
         env:
-          VERSION: ${{ steps.version.outputs.number }}
+          VERSION: ${{ needs.version.outputs.number }}
         run: |
           archive="Dusk-$VERSION-macOS-arm64.zip"
           ditto -c -k --keepParent Dusk.app "$archive"
           shasum -a 256 "$archive" > "$archive.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: steps.version.outputs.number != ''
         with:
           name: Dusk
           path: dist/*.zip*
@@ -61,8 +71,7 @@ jobs:
           retention-days: 7
 
   release:
-    needs: package
-    if: needs.package.outputs.version != ''
+    needs: [version, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -72,10 +81,14 @@ jobs:
           name: Dusk
       - name: Publish verified archive
         env:
-          VERSION: ${{ needs.package.outputs.version }}
+          VERSION: ${{ needs.version.outputs.number }}
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c *.sha256
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists, preserving published assets"
+            exit 0
+          fi
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Dusk $VERSION" --generate-notes \
             --notes "Apple Silicon · macOS 14+ · Self-signed, not notarized by Apple." *.zip *.sha256
