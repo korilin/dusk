@@ -7,7 +7,10 @@ final class DisplaySleepDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         guard let button = item.button else { return }
-        if let icon = NSImage(systemSymbolName: "display", accessibilityDescription: "Dusk 熄屏菜单") {
+        if let icon = NSImage(named: "DuskTemplate") {
+            icon.isTemplate = true
+            icon.size = NSSize(width: 18, height: 18)
+            icon.accessibilityDescription = "Dusk 熄屏菜单"
             button.image = icon
         } else {
             button.title = "熄屏"

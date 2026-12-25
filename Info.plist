@@ -3,10 +3,11 @@
 <dict>
     <key>CFBundleIdentifier</key><string>local.korilin.Dusk</string>
     <key>CFBundleExecutable</key><string>Dusk</string>
+    <key>CFBundleIconFile</key><string>Dusk.icns</string>
     <key>CFBundleName</key><string>Dusk</string>
     <key>CFBundleDisplayName</key><string>Dusk</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleVersion</key><string>3</string>
     <key>CFBundleShortVersionString</key><string>1.0.1</string>
     <key>LSUIElement</key><true/>
 </dict>

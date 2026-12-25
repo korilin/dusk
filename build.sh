@@ -8,6 +8,8 @@ app="$work/Dusk.app"
 plutil -lint Info.plist
 mkdir -p "$app/Contents/MacOS"
 swiftc -swift-version 6 -target arm64-apple-macosx14.0 main.swift -o "$app/Contents/MacOS/Dusk"
+mkdir -p "$app/Contents/Resources"
+cp Assets/Dusk.icns Assets/DuskTemplate*.png "$app/Contents/Resources/"
 cp Info.plist "$app/Contents/"
 if [ "${1:-}" = "--compile-only" ]; then
     mkdir -p dist

@@ -1,3 +1,5 @@
+<img src="Assets/Dusk.png" width="112" alt="Dusk">
+
 # Dusk
 
 点击菜单栏的显示器图标打开 Dusk 菜单。选择「熄屏」执行 `/usr/bin/pmset displaysleepnow`，按 Esc 或点击菜单外即可取消。选择「退出工具」可关闭应用。应用不在 Dock 中显示。
@@ -26,3 +28,7 @@ Dusk 使用独立的自签名证书 Dusk Local Signing，未经 Apple 公证。�
 在 `Info.plist` 中递增 `CFBundleShortVersionString`（如 `1.0.1`）和 `CFBundleVersion`。推送到 main 后，GitHub Actions 对高于现有版本标签的版本进行编译、签名和校验，发布 ZIP 和 SHA-256 校验文件。也可在 main 上手动触发以重试未完成的发布。
 
 从公开仓库构建时可运行 `./build.sh --compile-only`，产物位于 `dist/Dusk.app`，不使用发布证书。
+
+## 图标
+
+运行 `./scripts/icons.sh` 从 AppKit 矢量绘制代码生成应用图标和菜单栏模板图标。
