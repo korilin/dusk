@@ -7,30 +7,18 @@ final class DisplaySleepDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         guard let button = item.button else { return }
-        if let icon = NSImage(systemSymbolName: "display", accessibilityDescription: "关闭显示器") {
+        if let icon = NSImage(systemSymbolName: "display", accessibilityDescription: "Dusk 熄屏菜单") {
             button.image = icon
         } else {
-            button.title = "息屏"
+            button.title = "熄屏"
         }
-        button.toolTip = "点击息屏 · 右键打开菜单"
-        button.target = self
-        button.action = #selector(click(_:))
-        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-    }
+        button.toolTip = "Dusk · 打开熄屏菜单"
 
-    @objc private func click(_ sender: NSStatusBarButton) {
-        let event = NSApp.currentEvent
-        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
-            let menu = NSMenu()
-            menu.addItem(withTitle: "立即息屏", action: #selector(sleepDisplay), keyEquivalent: "").target = self
-            menu.addItem(.separator())
-            menu.addItem(withTitle: "退出 Dusk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
-            item.menu = menu
-            defer { item.menu = nil }
-            sender.performClick(nil)
-        } else {
-            sleepDisplay()
-        }
+        let menu = NSMenu()
+        menu.addItem(withTitle: "熄屏", action: #selector(sleepDisplay), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "退出工具", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        item.menu = menu
     }
 
     @objc private func sleepDisplay() {

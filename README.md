@@ -1,6 +1,6 @@
 # Dusk
 
-macOS 菜单栏息屏按钮。左键点击显示器图标执行 `/usr/bin/pmset displaysleepnow`，右键或按住 Control 点击可打开菜单并退出。应用不在 Dock 中显示。
+点击菜单栏的显示器图标打开 Dusk 菜单。选择「熄屏」执行 `/usr/bin/pmset displaysleepnow`，按 Esc 或点击菜单外即可取消。选择「退出工具」可关闭应用。应用不在 Dock 中显示。
 
 ## 安装
 
